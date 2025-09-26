@@ -4,6 +4,8 @@ Market Monitor - Track Nifty 100, Sensex and Sector Performance
 Real-time monitoring of Indian market indices and sectors
 """
 
+# Import cert_config first to set SSL environment variables
+import cert_config
 import yfinance as yf
 import pandas as pd
 import numpy as np
@@ -102,6 +104,10 @@ class MarketMonitor:
         losers = sorted_stocks[-limit:]
         
         return gainers, losers
+    
+    def display_market_status(self):
+        """Display market status - alias for display_market_summary"""
+        self.display_market_summary()
     
     def display_market_summary(self):
         """Display comprehensive market summary"""

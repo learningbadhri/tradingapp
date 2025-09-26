@@ -1,5 +1,7 @@
 import pandas as pd
 import numpy as np
+# Import cert_config first to set SSL environment variables
+import cert_config
 import yfinance as yf
 try:
     import talib

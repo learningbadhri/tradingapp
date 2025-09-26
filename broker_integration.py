@@ -4,6 +4,7 @@ import hmac
 import json
 from datetime import datetime
 import pandas as pd
+from cert_config import session
 
 class ZerodhaBroker:
     def __init__(self, api_key, api_secret, access_token=None):
@@ -20,7 +21,7 @@ class ZerodhaBroker:
         """Generate access token"""
         checksum = hashlib.sha256((self.api_key + request_token + self.api_secret).encode()).hexdigest()
         
-        response = requests.post(f"{self.base_url}/session/token", data={
+        response = session.post(f"{self.base_url}/session/token", data={
             "api_key": self.api_key,
             "request_token": request_token,
             "checksum": checksum
@@ -42,12 +43,12 @@ class ZerodhaBroker:
     
     def get_positions(self):
         """Get current positions"""
-        response = requests.get(f"{self.base_url}/portfolio/positions", headers=self.get_headers())
+        response = session.get(f"{self.base_url}/portfolio/positions", headers=self.get_headers())
         return response.json()['data'] if response.status_code == 200 else []
     
     def get_holdings(self):
         """Get current holdings"""
-        response = requests.get(f"{self.base_url}/portfolio/holdings", headers=self.get_headers())
+        response = session.get(f"{self.base_url}/portfolio/holdings", headers=self.get_headers())
         return response.json()['data'] if response.status_code == 200 else []
     
     def place_order(self, symbol, quantity, order_type="MARKET", transaction_type="BUY"):

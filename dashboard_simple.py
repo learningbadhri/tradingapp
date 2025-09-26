@@ -94,53 +94,121 @@ def sector_analysis():
 def simple_signals():
     st.header("📈 Simple Trading Signals")
     
-    symbol = st.text_input("Symbol", "AAPL")
+    symbol = st.text_input("Symbol", "RELIANCE")
+    
+    # ICICI API configuration check
+    from broker_config import BrokerConfig
+    from broker_integration import ICICIBroker
+    
+    config = BrokerConfig()
+    
+    if not all([config.ICICI_API_KEY, config.ICICI_USER_ID, config.ICICI_PASSWORD]):
+        st.warning("⚠️ ICICI API credentials not configured. Please set up your credentials.")
+        st.info("Using fallback Yahoo Finance data for demo purposes.")
+        use_icici = False
+    else:
+        use_icici = True
     
     if st.button("Get Simple Signal"):
         with st.spinner("Analyzing..."):
             try:
-                ticker = yf.Ticker(symbol)
-                data = ticker.history(period="1mo")
-                
-                if len(data) > 0:
-                    current_price = data['Close'].iloc[-1]
-                    sma_20 = data['Close'].rolling(20).mean().iloc[-1]
-                    sma_50 = data['Close'].rolling(50).mean().iloc[-1] if len(data) >= 50 else None
+                if use_icici:
+                    # Use ICICI API
+                    icici = ICICIBroker(config.ICICI_API_KEY, config.ICICI_API_SECRET)
+                    icici.login(config.ICICI_USER_ID, config.ICICI_PASSWORD)
                     
-                    # Simple signal logic
-                    if sma_50 and current_price > sma_20 > sma_50:
-                        signal = "BUY"
-                        color = "success"
-                    elif sma_50 and current_price < sma_20 < sma_50:
-                        signal = "SELL"
-                        color = "error"
-                    else:
-                        signal = "HOLD"
-                        color = "warning"
+                    # Get current quote
+                    quote_data = icici.get_quote(symbol)
                     
-                    st.subheader(f"Signal for {symbol}")
-                    
-                    if color == "success":
-                        st.success(f"🟢 {signal}")
-                    elif color == "error":
-                        st.error(f"🔴 {signal}")
-                    else:
-                        st.warning(f"🟡 {signal}")
-                    
-                    col1, col2, col3 = st.columns(3)
-                    
-                    with col1:
-                        st.metric("Current Price", f"${current_price:.2f}")
-                    with col2:
-                        st.metric("SMA 20", f"${sma_20:.2f}")
-                    with col3:
-                        if sma_50:
-                            st.metric("SMA 50", f"${sma_50:.2f}")
+                    if quote_data.get('Success'):
+                        current_price = float(quote_data['Success'].get('ltp', 0))
+                        
+                        # For moving averages, we'd need historical data
+                        # ICICI API might have limited historical data access
+                        # Using simplified logic with current price
+                        
+                        # Get additional quote details if available
+                        high = float(quote_data['Success'].get('high', current_price))
+                        low = float(quote_data['Success'].get('low', current_price))
+                        open_price = float(quote_data['Success'].get('open', current_price))
+                        
+                        # Simple signal based on price action
+                        price_change = ((current_price - open_price) / open_price) * 100
+                        
+                        if price_change > 2:
+                            signal = "BUY"
+                            color = "success"
+                        elif price_change < -2:
+                            signal = "SELL" 
+                            color = "error"
                         else:
-                            st.metric("SMA 50", "N/A")
-                            
+                            signal = "HOLD"
+                            color = "warning"
+                        
+                        st.subheader(f"Signal for {symbol} (ICICI API)")
+                        
+                        if color == "success":
+                            st.success(f"🟢 {signal}")
+                        elif color == "error":
+                            st.error(f"🔴 {signal}")
+                        else:
+                            st.warning(f"🟡 {signal}")
+                        
+                        col1, col2, col3, col4 = st.columns(4)
+                        
+                        with col1:
+                            st.metric("Current Price", f"₹{current_price:.2f}")
+                        with col2:
+                            st.metric("Day High", f"₹{high:.2f}")
+                        with col3:
+                            st.metric("Day Low", f"₹{low:.2f}")
+                        with col4:
+                            st.metric("Change %", f"{price_change:.2f}%")
+                    else:
+                        st.error("Failed to get quote from ICICI API")
+                        
                 else:
-                    st.error("No data found for symbol")
+                    # Fallback to Yahoo Finance
+                    ticker = yf.Ticker(f"{symbol}.NS")
+                    data = ticker.history(period="1mo")
+                    
+                    if len(data) > 0:
+                        current_price = data['Close'].iloc[-1]
+                        sma_20 = data['Close'].rolling(20).mean().iloc[-1]
+                        sma_50 = data['Close'].rolling(50).mean().iloc[-1] if len(data) >= 50 else None
+                        
+                        if sma_50 and current_price > sma_20 > sma_50:
+                            signal = "BUY"
+                            color = "success"
+                        elif sma_50 and current_price < sma_20 < sma_50:
+                            signal = "SELL"
+                            color = "error"
+                        else:
+                            signal = "HOLD"
+                            color = "warning"
+                        
+                        st.subheader(f"Signal for {symbol} (Yahoo Finance)")
+                        
+                        if color == "success":
+                            st.success(f"🟢 {signal}")
+                        elif color == "error":
+                            st.error(f"🔴 {signal}")
+                        else:
+                            st.warning(f"🟡 {signal}")
+                        
+                        col1, col2, col3 = st.columns(3)
+                        
+                        with col1:
+                            st.metric("Current Price", f"₹{current_price:.2f}")
+                        with col2:
+                            st.metric("SMA 20", f"₹{sma_20:.2f}")
+                        with col3:
+                            if sma_50:
+                                st.metric("SMA 50", f"₹{sma_50:.2f}")
+                            else:
+                                st.metric("SMA 50", "N/A")
+                    else:
+                        st.error("No data found for symbol")
                     
             except Exception as e:
                 st.error(f"Error: {str(e)}")
