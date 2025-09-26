@@ -1,4 +1,4 @@
-# AI Trading System
+# AI Trading System v1.0.1
 
 A comprehensive machine learning-based trading system with broker integration for automated trading.
 
